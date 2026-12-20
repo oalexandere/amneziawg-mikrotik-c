@@ -2320,7 +2320,7 @@
         scriptSrc.push('}');
         scriptSrc.push(':if (\\$waitNet >= 99) do={');
         scriptSrc.push('  :do {');
-        scriptSrc.push('    /tool/fetch url=(\\"' + RU_RANGES_BASE + '\\" . \\$rscName) dst-path=\\$rscFile mode=https http-header-field=\\"User-Agent: MikroTik\\" http-max-redirect-count=10');
+        scriptSrc.push('    /tool/fetch url=(\\"' + RU_RANGES_BASE + '\\" . \\$rscName) dst-path=\\$rscFile mode=https check-certificate=yes http-header-field=\\"User-Agent: MikroTik\\" http-max-redirect-count=10');
         scriptSrc.push('    :delay 5s');
         scriptSrc.push('    :log info \\"RU list: downloaded\\"');
         scriptSrc.push('    :do { /ip/firewall/address-list/remove [find where list=RU and comment=RIPE-RU] } on-error={}');
@@ -2759,7 +2759,7 @@
             '      :error "Insufficient disk space"',
             '    }',
             '    :put ("Fetching: $url -> " . $filePath)',
-            '    /tool/fetch url=$url dst-path=$filePath http-max-redirect-count=10',
+            '    /tool/fetch url=$url dst-path=$filePath check-certificate=yes http-max-redirect-count=10',
             '  } else={',
             '    :put ("File already exists: " . $filePath)',
             '  }',
@@ -4454,7 +4454,7 @@
         lines.push('      :error "Insufficient disk space"');
         lines.push('    }');
         lines.push('    :put ("Fetching: $url -> " . $filePath)');
-        lines.push('    /tool/fetch url=$url dst-path=$filePath http-max-redirect-count=10');
+        lines.push('    /tool/fetch url=$url dst-path=$filePath check-certificate=yes http-max-redirect-count=10');
         lines.push('  } else={');
         lines.push('    :put ("File already exists: " . $filePath)');
         lines.push('  }');

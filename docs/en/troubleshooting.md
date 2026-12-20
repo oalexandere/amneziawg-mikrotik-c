@@ -241,11 +241,23 @@ Solution -- use the armv5 image:
 
 ```routeros
 /container/remove [find where comment=awg-proxy]
-/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-armv5.tar.gz" dst-path=awg-proxy-armv5.tar.gz
+/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-armv5.tar.gz" dst-path=awg-proxy-armv5.tar.gz check-certificate=yes
 /container/add file=awg-proxy-armv5.tar.gz ... # other parameters as before
 ```
 
 For RouterOS 7.20 and below use `awg-proxy-armv5-7.20-Docker.tar.gz`. Fresh configs from the configurator detect these devices automatically.
+
+## SSL: ssl: no trusted CA certificate found (6)
+
+RouterOS could not verify the server certificate. Check the date and time
+(`/system/clock/print`) and the trusted root certificates. RouterOS versions
+before 7.19 have no built-in roots: upgrade RouterOS or import the required
+root certificate from a trusted source. On recent versions, check that
+`/certificate/settings/print` allows `fetch` and `container` to use the built-in roots.
+
+Do not turn off verification: the downloaded RU list runs as a script. If the
+download fails, the previous cached list stays in use, if available. After fixing
+the cause, run `/system/script/run awg-proxy-1-ru-update`.
 
 ## ERROR parsing http: too big field size
 

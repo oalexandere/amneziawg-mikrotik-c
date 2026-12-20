@@ -202,7 +202,7 @@ function loopedNetOps(text) {
 }
 
 function requestCount(text) {
-    return (text.match(/\/tool\/fetch |remote-image=\$img /g) || []).length;
+    return (text.match(/\/tool\/fetch |remote-image=\\?\$img /g) || []).length;
 }
 
 const installOnline = generateWith(false).install;

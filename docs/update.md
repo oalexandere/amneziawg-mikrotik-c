@@ -39,6 +39,27 @@ RouterOS 7.22 умеет `/container/repull`: перекачивает обра�
 контейнер. Как поправить их одной командой, не переустанавливая, — в
 [FAQ](faq.md#после-обновления-routeros-до-725-контейнер-больше-не-обновляется).
 
+### Проверка HTTPS-сертификатов
+
+Конфигуратор включает `check-certificate=yes` при скачивании образа, проверке
+версии и загрузке списка RU. Если GitHub не прошёл проверку, скрипт не обновляет
+исправный контейнер и не заменяет кеш списка RU. [Что проверить при ошибке
+сертификата](troubleshooting.md#ssl-ssl-no-trusted-ca-certificate-found-6).
+
+**Обновление образа не меняет скрипты на роутере.** Для старой установки
+сгенерируйте команды заново с тем же префиксом и диском. Переустанавливать
+туннель не нужно:
+
+- В WinBox → System → Scripts откройте `<prefix>-update`. Замените поле Source
+  содержимым блока `source={...}` из команды `/system/script/add name=<prefix>-update`
+  шага 1, без внешних фигурных скобок.
+- В режиме «Весь не-РФ трафик» замените и `<prefix>-ru-update` [двумя командами
+  из шага 2](troubleshooting.md#error-parsing-http-too-big-field-size).
+
+Проверка касается только новых загрузок. Если не доверяете старому файлу
+`ru_ranges_timeout.rsc` или `ru_ranges.rsc`, уберите его с роутера до запуска
+скрипта: тот сначала импортирует кеш, а потом скачивает свежий список.
+
 ## Самолечение
 
 Сначала скрипт смотрит на состояние контейнера и только потом на версию — иначе
@@ -75,7 +96,7 @@ RouterOS 7.22 умеет `/container/repull`: перекачивает обра�
 ## Вручную
 
 ```routeros
-/container/set [find where comment=awg-proxy-1] remote-image=ghcr.io/timbrs/awg-proxy:latest
+/container/set [find where comment=awg-proxy-1] remote-image=ghcr.io/timbrs/awg-proxy:latest check-certificate=yes
 /container/repull [find where comment=awg-proxy-1]
 ```
 

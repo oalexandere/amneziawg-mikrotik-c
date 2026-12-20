@@ -48,7 +48,7 @@ Download `awg-proxy-{arch}.tar.gz` from [Releases](https://github.com/timbrs/amn
 Or download directly on the router (replace URL with the actual one):
 
 ```routeros
-/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-arm64.tar.gz" dst-path=awg-proxy-arm64.tar.gz
+/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-arm64.tar.gz" dst-path=awg-proxy-arm64.tar.gz check-certificate=yes
 ```
 
 **RouterOS 7.22+: straight from the registry, no file to download.** The image is published
@@ -56,7 +56,7 @@ to GHCR, the architecture is picked automatically, and a container installed thi
 updated with a single command later (see [Updating](update.md#updating)):
 
 ```routeros
-/container/add remote-image=ghcr.io/timbrs/awg-proxy:latest ...
+/container/add remote-image=ghcr.io/timbrs/awg-proxy:latest check-certificate=yes ...
 ```
 
 No need to touch `/container/config`: the registry host is read straight from the string.
