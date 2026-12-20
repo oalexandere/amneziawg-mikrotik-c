@@ -4017,6 +4017,9 @@
     }
 
     // ============================================================
+    // Generate uninstall script as /system/script/add command (container mode)
+    // ============================================================
+    // ============================================================
     // Update script (/container/repull)
     // ============================================================
     // Two jobs in one script, and the order between them is the whole point.
@@ -4339,9 +4342,6 @@
         ];
     }
 
-    // ============================================================
-    // Generate uninstall script as /system/script/add command (container mode)
-    // ============================================================
     function buildUninstallScriptSource(hasDNS, storageDisk, prefix, net, scenario) {
         var isAuto = storageDisk === '__auto';
         var src = [];
