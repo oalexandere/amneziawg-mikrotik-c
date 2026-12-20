@@ -48,7 +48,7 @@ WARP-конфиг, вставленный в режиме «Контейнер»
 Или скачайте прямо на роутер (замените URL на актуальный):
 
 ```routeros
-/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-arm64.tar.gz" dst-path=awg-proxy-arm64.tar.gz
+/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-arm64.tar.gz" dst-path=awg-proxy-arm64.tar.gz check-certificate=yes
 ```
 
 **RouterOS 7.22+: из реестра, без скачивания файла.** Образ публикуется в GHCR, архитектура
@@ -56,7 +56,7 @@ WARP-конфиг, вставленный в режиме «Контейнер»
 (см. [Обновление](update.md#обновление)):
 
 ```routeros
-/container/add remote-image=ghcr.io/timbrs/awg-proxy:latest ...
+/container/add remote-image=ghcr.io/timbrs/awg-proxy:latest check-certificate=yes ...
 ```
 
 Правило `/container/config` трогать не нужно: имя реестра берётся прямо из строки. Для

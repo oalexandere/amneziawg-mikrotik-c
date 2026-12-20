@@ -3905,13 +3905,16 @@
             scriptSrc.push('  :local newFile (\\$disk . \\"/' + prefix + '-ru-new.rsc\\")');
             scriptSrc.push('  :local stage \\"download\\"');
             scriptSrc.push('  :do {');
-            scriptSrc.push('    :local rel [:deserialize from=json ([/tool/fetch url=\\"' + RU_RANGES_API + '\\" http-header-field=\\"User-Agent: MikroTik\\" output=user as-value]->\\"data\\")]');
+            // RouterOS не проверяет сертификат по умолчанию. Проверяем оба запроса:
+            // первый даёт ссылку на файл, второй — команды, которые выполнит /import.
+            scriptSrc.push('    :local rel [:deserialize from=json ([/tool/fetch url=\\"' + RU_RANGES_API + '\\" check-certificate=yes http-header-field=\\"User-Agent: MikroTik\\" output=user as-value]->\\"data\\")]');
             scriptSrc.push('    :local assetUrl \\"\\"');
             scriptSrc.push('    :local assetSize 0');
             scriptSrc.push('    :foreach asset in=(\\$rel->\\"assets\\") do={');
             scriptSrc.push('      :if ((\\$asset->\\"name\\") = \\$rscName) do={ :set assetUrl (\\$asset->\\"url\\"); :set assetSize [:tonum (\\$asset->\\"size\\")] }');
             scriptSrc.push('    }');
-            scriptSrc.push('    /tool/fetch url=\\$assetUrl dst-path=\\$newFile http-header-field=\\"User-Agent: MikroTik,Accept: application/octet-stream\\" http-max-redirect-count=10');
+            scriptSrc.push('    :if ([:pick \\$assetUrl 0 8] != \\"https://\\") do={ :error \\"RU list: missing or invalid HTTPS URL\\" }');
+            scriptSrc.push('    /tool/fetch url=\\$assetUrl dst-path=\\$newFile check-certificate=yes http-header-field=\\"User-Agent: MikroTik,Accept: application/octet-stream\\" http-max-redirect-count=10');
             scriptSrc.push('    :delay 5s');
             scriptSrc.push('    :if ([/file/get [find where name=\\$newFile] size] != \\$assetSize) do={ :error \\"RU list: incomplete download\\" }');
             scriptSrc.push('    :log info \\"RU list: downloaded\\"');
@@ -4005,9 +4008,14 @@
         ];
     }
 
-    // ============================================================
-    // Generate uninstall script as /system/script/add command (container mode)
-    // ============================================================
+    // На 7.18 параметра check-certificate у /container ещё нет: без :parse
+    // не читается даже ветка, в которую роутер не зайдёт. Имя образа и путь
+    // передаём аргументами, а не вставляем в код, который разбирает :parse.
+    function registryCommand(command, args) {
+        return ':local regCmd [:parse "' + command.replace(/\$/g, '\\$') +
+            ' check-certificate=yes"]; $regCmd ' + args;
+    }
+
     // ============================================================
     // Update script (/container/repull)
     // ============================================================
@@ -4107,7 +4115,7 @@
         src.push('      :set img ("' + REPO.ghcr + ':" . $imgTag)');
         src.push('      :put ("Container is down and was installed from a file - pointing it at " . $img)');
         src.push('      :log warning "' + name + ': broken file install, switching to the registry"');
-        src.push('      :do { /container/set $cid remote-image=$img } on-error={}');
+        src.push('      :do { ' + registryCommand('/container/set $cid remote-image=$img', 'cid=$cid img=$img') + ' } on-error={}');
         src.push('    }');
 
         src.push('    :if ($img = "") do={');
@@ -4139,7 +4147,7 @@
         src.push('        :local newVer ""');
         if (REPO.api) {
             src.push('        :do {');
-            src.push('          /tool/fetch url="' + REPO.api + '" dst-path=$verPath http-max-redirect-count=10');
+            src.push('          /tool/fetch url="' + REPO.api + '" dst-path=$verPath check-certificate=yes http-max-redirect-count=10');
             src.push('          :local relJson [/file/get [find where name=$verPath] contents]');
             src.push('          :local tagPos [:find $relJson "\\"tag_name\\":\\""]');
             src.push('          :if ([:typeof $tagPos] != "nil") do={');
@@ -4169,6 +4177,11 @@
         src.push('          }');
         src.push('        }');
         src.push('        :if ($doPull) do={');
+        // repull берёт check-certificate у контейнера. На старой установке
+        // проверка может быть выключена. Если включить не удалось, не тянем образ.
+        src.push('          :if ([/container/get $cid check-certificate] != true) do={');
+        src.push('            ' + registryCommand('/container/set $cid', 'cid=$cid'));
+        src.push('          }');
         src.push('          :if (!$healthy) do={');
         src.push('            :put "Container is not healthy - pulling the image again"');
         src.push('            :log warning "' + name + ': container unhealthy, forcing a pull"');
@@ -4221,7 +4234,7 @@
         src.push('            :do { /container/remove $cid } on-error={}');
         src.push('            :delay 3s');
         src.push('            :do { /file/remove [find where name~($rootDirOrig . ".backup")] } on-error={}');
-        src.push('            :do { /container/add remote-image=$img ' + addArgs + ' } on-error={}');
+        src.push('            :do { ' + registryCommand('/container/add remote-image=$img ' + addArgs, 'img=$img rootDirOrig=$rootDirOrig') + ' } on-error={}');
         src.push('            :set waited 0');
         src.push('            :local newCids [/container/find where interface=' + veth + ' and start-on-boot=yes]');
         src.push('            :if ([:len $newCids] = 0) do={ :set newCids [/container/find where interface=' + veth + '] }');
@@ -4326,6 +4339,9 @@
         ];
     }
 
+    // ============================================================
+    // Generate uninstall script as /system/script/add command (container mode)
+    // ============================================================
     function buildUninstallScriptSource(hasDNS, storageDisk, prefix, net, scenario) {
         var isAuto = storageDisk === '__auto';
         var src = [];
@@ -7089,7 +7105,7 @@
             lines.push('  :if (!$added && $minor >= 22) do={');
             lines.push('    :local img ("' + REPO.ghcr + ':" . $imgTag)');
             lines.push('    :put ("Pulling " . $img)');
-            lines.push('    /container/add remote-image=$img ' + addArgs);
+            lines.push('    ' + registryCommand('/container/add remote-image=$img ' + addArgs, 'img=$img rootDir=$rootDir'));
             lines.push('    :local cids ' + find);
             lines.push('    :local waited 0');
             lines.push('    :while ([:len $cids] > 0 && [:len [/container/get [:pick $cids 0] image-id]] = 0 && $waited < 120) do={');
@@ -7105,7 +7121,7 @@
             if (REPO.api) {
                 lines.push('      :do {');
                 lines.push('        :local verPath ($filePath . ".rel")');
-                lines.push('        /tool/fetch url="' + REPO.api + '" dst-path=$verPath http-max-redirect-count=10');
+                lines.push('        /tool/fetch url="' + REPO.api + '" dst-path=$verPath check-certificate=yes http-max-redirect-count=10');
                 lines.push('        :local relJson [/file/get [find where name=$verPath] contents]');
                 lines.push('        :local tagPos [:find $relJson "\\"tag_name\\":\\""]');
                 lines.push('        :local tagRest [:pick $relJson ($tagPos + 12) [:len $relJson]]');
@@ -7153,7 +7169,7 @@
             lines.push('  }');
         } else {
             lines.push('    :put ("Fetching: $url -> " . $filePath)');
-            lines.push('    /tool/fetch url=$url dst-path=$filePath http-max-redirect-count=10');
+            lines.push('    /tool/fetch url=$url dst-path=$filePath check-certificate=yes http-max-redirect-count=10');
             lines.push('    /container/add file=$filePath ' + addArgs);
             lines.push('    :set fetched true');
             lines.push('  }');

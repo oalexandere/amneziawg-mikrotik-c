@@ -125,7 +125,7 @@ ok('armv5 gets its own tag', /:set imgTag "latest-armv5"/.test(script));
 ok('the registry branch is gated on RouterOS 7.22+',
    /:if \(!\$added && \$minor >= 22\) do=\{/.test(script));
 ok('the pull goes through remote-image',
-   /\/container\/add remote-image=\$img /.test(script));
+   script.includes('/container/add remote-image=\\$img '));
 
 // /container/add returns immediately and a broken pull only shows up as an empty
 // image-id, so on-error would sail straight past a dead registry.
@@ -203,7 +203,7 @@ ok('the container is checked for real after the pull',
    /:do \{ :if \(\[\/container\/get \$cid stopped\] != true\) do=\{ :set backUp true \} \} on-error=\{\}/.test(script));
 ok('and rebuilt from the registry if it stayed down',
    /:if \(!\$backUp\) do=\{/.test(script) &&
-   /\/container\/add remote-image=\$img interface=veth-awg-proxy-1 /.test(script));
+   script.includes('/container/add remote-image=\\$img interface=veth-awg-proxy-1 '));
 // Stale .backup directories are what confuses the rename dance in the first place.
 ok('leftovers are cleared before the pull, not only after',
    lineWith(script, '/file/remove [find where name~($rootDirOrig . ".backup")]').length === 3);
@@ -275,7 +275,7 @@ ok('and the container root-dir lives there',
 ok('usb also accepts an archive sitting in the stick root',
    usb.indexOf(':local altPath ("usb1/" . $file)') >= 0);
 ok('the registry branch is generated for usb too',
-   /\/container\/add remote-image=\$img /.test(usb));
+   usb.includes('/container/add remote-image=\\$img '));
 
 const auto = w.buildImageSetupLines('awg-proxy-1', '__auto', {}).join(NL);
 ok('auto storage still picks the disk at runtime',

@@ -119,7 +119,8 @@ ok('a failed pull is retried', retryAt > 0);
 ok('then the container is rebuilt from the registry', rebuildAt > retryAt);
 ok('and only then does it give up', giveUpAt > rebuildAt);
 ok('the rebuild reuses the original root-dir, not a guessed one',
-   /\/container\/add remote-image=\$img interface=veth-awg-proxy-1 envlist=awg-proxy-1-env hostname=awg-proxy-1 root-dir=\$rootDirOrig /.test(upd));
+   upd.includes('/container/add remote-image=\\$img interface=veth-awg-proxy-1 envlist=awg-proxy-1-env hostname=awg-proxy-1 root-dir=\\$rootDirOrig ') &&
+   upd.includes('$regCmd img=$img rootDirOrig=$rootDirOrig'));
 ok('and the rebuilt container is verified too',
    /:do \{ :if \(\[\/container\/get \[:pick \$newCids \(\[:len \$newCids\] - 1\)\] stopped\] != true\) do=\{ :set backUp true \} \} on-error=\{\}/.test(upd));
 
@@ -145,10 +146,10 @@ ok('and "update done" is likewise only claimed when it is true',
 // A script that dies mid-way leaves no log and no retry, so the destructive steps
 // are all wrapped: an error inside :do does not abort the rest of the script.
 const risky = [
-    '/container/add remote-image=$img interface=veth-awg-proxy-1',
+    '/container/add remote-image=\\$img interface=veth-awg-proxy-1',
     '/container/stop $cid',
     '/container/remove $cid',
-    '/container/set $cid remote-image=$img',
+    '/container/set \\$cid remote-image=\\$img',
 ];
 risky.forEach(cmd => {
     const line = upd.split(NL).find(l => l.indexOf(cmd) >= 0) || '';

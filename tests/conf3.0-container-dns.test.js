@@ -134,7 +134,7 @@ const u = ub[0] || { lines: [], text: '', at: -1, end: -1 };
 const updLines = upd.split(NL);
 
 const rebuildAt = updLines.findIndex(l => l.indexOf('rebuilding it from the registry') >= 0);
-const rebuildAdd = updLines.findIndex((l, i) => i > rebuildAt && l.indexOf('/container/add remote-image=$img') >= 0);
+const rebuildAdd = updLines.findIndex((l, i) => i > rebuildAt && l.indexOf('/container/add remote-image=\\$img') >= 0);
 const rebuildStart = updLines.findIndex((l, i) => i > u.end && l.indexOf('/container/start [:pick $newCids') >= 0);
 ok('dns задаётся пересобранному контейнеру - после add и до запуска',
    rebuildAt > 0 && rebuildAdd > rebuildAt && u.at > rebuildAdd && rebuildStart > u.end,

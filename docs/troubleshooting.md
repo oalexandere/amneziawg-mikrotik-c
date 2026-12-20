@@ -240,11 +240,24 @@ RouterOS отдаёт контейнеру серверы роутера — о�
 
 ```routeros
 /container/remove [find where comment=awg-proxy]
-/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-armv5.tar.gz" dst-path=awg-proxy-armv5.tar.gz
+/tool/fetch url="https://github.com/timbrs/amneziawg-mikrotik-c/releases/latest/download/awg-proxy-armv5.tar.gz" dst-path=awg-proxy-armv5.tar.gz check-certificate=yes
 /container/add file=awg-proxy-armv5.tar.gz ... # остальные параметры как раньше
 ```
 
 Для RouterOS 7.20 и ниже -- `awg-proxy-armv5-7.20-Docker.tar.gz`. Свежие конфиги из конфигуратора определяют эти устройства автоматически.
+
+## SSL: ssl: no trusted CA certificate found (6)
+
+RouterOS не смог проверить сертификат сервера. Проверьте дату и время
+(`/system/clock/print`) и доверенные корневые сертификаты. В RouterOS до 7.19
+нет встроенного набора: обновите RouterOS или импортируйте нужный корневой
+сертификат из доверенного источника. На новых версиях проверьте в
+`/certificate/settings/print`, что встроенные сертификаты доступны для `fetch`
+и `container`.
+
+Не отключайте проверку: скачанный файл списка RU выполняется как скрипт.
+Если загрузка сорвалась, роутер продолжит использовать список из кеша, если он
+есть. После исправления ошибки запустите `/system/script/run awg-proxy-1-ru-update`.
 
 ## ERROR parsing http: too big field size
 
